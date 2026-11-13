@@ -13,7 +13,7 @@
  * See ../../../docs/MCP_v1.0_FULL_SURFACE.md for design rationale.
  */
 
-const { asOf, formatResponse, errorResponse, apiErrorMessage, isV1Unavailable, planUrl, activePlanNextStep } = require('./_shared');
+const { asOf, formatResponse, errorResponse, apiErrorMessage, isV1Unavailable, planUrl, activePlanNextStep, landingInfo } = require('./_shared');
 const { version: PKG_VERSION } = require('../../../package.json');
 
 // Provenance tag stamped onto every plan this server creates, so a plan stays
@@ -945,6 +945,7 @@ async function formIntentionHandler(args, apiClient) {
         plan_id: facadePlanId,
         url: planUrl(facadePlanId),
         goal_id,
+        ...landingInfo(result.plan),
         status: result.plan?.status || status,
         is_draft: (result.plan?.status || status) === 'draft',
         nodes_created: Array.isArray(result.tree) ? countTreeNodes(result.tree) : undefined,
@@ -1058,6 +1059,7 @@ async function formIntentionHandler(args, apiClient) {
     plan_id: plan.id,
     url: planUrl(plan.id),
     goal_id,
+    ...landingInfo(plan),
     status: plan.status,
     is_draft: plan.status === 'draft',
     nodes_created: nodeResults.filter((n) => n.id).length,
