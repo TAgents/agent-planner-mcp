@@ -699,8 +699,14 @@ const addLearningDefinition = {
   name: 'add_learning',
   description:
     "Record a knowledge episode. Use after research, on decisions, or when discovering " +
-    "important context. Graphiti extracts entities/relationships automatically. " +
-    "Surfaces coherence_warnings if the new content contradicts existing facts.",
+    "important context. Put a short title on the first line, then the details. " +
+    "Link to other notes by writing their title as [[Title]] (e.g. \"because of [[SMTP settings missing]]\"); " +
+    "these links show on the Knowledge map. Scope it to the task (node_id), plan or goal it came from. " +
+    "Also list what the note is about: `things` (the people, tools, services, concepts it names) and " +
+    "`facts` between them as {subject, relation, object}, e.g. {subject:'Graphiti', relation:'needs', object:'OpenAI key'}. " +
+    "Reuse the exact names of things already in the knowledge so they merge. " +
+    "With an AI key configured, Graphiti also extracts entities/relationships and " +
+    "surfaces coherence_warnings if the new content contradicts existing facts.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -715,13 +721,38 @@ const addLearningDefinition = {
         default: 'fact',
       },
       source_description: { type: 'string' },
+      things: {
+        type: 'array',
+        description: 'What the note is about. Short names; the same name in different notes becomes one thing.',
+        items: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            kind: { type: 'string', enum: ['person', 'organization', 'tool', 'service', 'concept', 'document', 'other'] },
+          },
+          required: ['name'],
+        },
+      },
+      facts: {
+        type: 'array',
+        description: 'Facts between things, in plain words: subject — relation — object.',
+        items: {
+          type: 'object',
+          properties: {
+            subject: { type: 'string' },
+            relation: { type: 'string', description: 'A short verb phrase, e.g. "needs", "blocks", "approved"' },
+            object: { type: 'string' },
+          },
+          required: ['subject', 'relation', 'object'],
+        },
+      },
     },
     required: ['content'],
   },
 };
 
 async function addLearningHandler(args, apiClient) {
-  const { content, scope = {}, entry_type = 'fact', source_description } = args;
+  const { content, scope = {}, entry_type = 'fact', source_description, things, facts } = args;
   try {
     const result = await apiClient.graphiti.addEpisode({
       content,
@@ -730,6 +761,9 @@ async function addLearningHandler(args, apiClient) {
       source_description: source_description || 'BDI add_learning',
       plan_id: scope.plan_id,
       node_id: scope.node_id,
+      goal_id: scope.goal_id,
+      ...(Array.isArray(things) ? { things } : {}),
+      ...(Array.isArray(facts) ? { facts } : {}),
       entity_type: entry_type,
       // The episodes endpoint only persists {content,name,plan_id,node_id,metadata};
       // the top-level entry_type/source_description were silently dropped. Carry
@@ -766,6 +800,12 @@ async function addLearningHandler(args, apiClient) {
       // an unscoped write doesn't look like it lost something.
       ...(scopeRequested ? { links_created: linksCreated, links_failed: linksFailed } : {}),
       coherence_warnings: result.coherence_warnings || [],
+      // Built-in notes store only: how many things and facts were stored, and
+      // which entries were dropped and why, so the agent can fix them.
+      ...(result.extracted ? { extracted: result.extracted } : {}),
+      ...(Array.isArray(result.extraction_dropped) && result.extraction_dropped.length > 0
+        ? { extraction_dropped: result.extraction_dropped }
+        : {}),
       message:
         linksFailed.length > 0
           ? `Episode written but ${linksFailed.length} scope link(s) failed — this write is NOT retrievable by that scope`

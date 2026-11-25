@@ -37,7 +37,7 @@ get_started()
 | `release_task` | Explicit handoff |
 | `queue_decision` | Escalate to human (real decision queue) |
 | `resolve_decision` | Pick up human's answer |
-| `add_learning` | Write to knowledge graph |
+| `add_learning` | Write a knowledge note (first line = title, link others with [[Title]]) |
 
 ### Intentions — creation (v1.0)
 | Tool | When |
