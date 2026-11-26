@@ -143,8 +143,8 @@
       if (res?.isError) {
         const local = /^http:\/\/(localhost|127\.0\.0\.1)/i.test(url);
         offerCopy(url, label, local
-          ? "Claude only opens secure web addresses from cards, and this one is on your own computer."
-          : "Claude didn't open this link.");
+          ? "This app only opens secure web addresses from cards, and this one is on your own computer."
+          : "The app didn't open this link.");
         return;
       }
       setStatus(`Opened ${label}.`, "ok");

@@ -152,7 +152,7 @@ describe('the card page itself', () => {
 
   it('offers the address with a Copy button when a link cannot be opened, and asks for clipboard access', () => {
     expect(html()).toContain('id="copy-button"');
-    expect(html()).toContain('Claude only opens secure web addresses from cards');
+    expect(html()).toContain('This app only opens secure web addresses from cards');
     expect(readAppResource(NEEDS_ATTENTION_URI).contents[0]._meta.ui.permissions).toEqual({ clipboardWrite: {} });
   });
 });
