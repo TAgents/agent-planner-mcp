@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions waiting for you</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, #ffffff);
+    --bg-soft: var(--color-background-secondary, #f5f4ef);
+    --text: var(--color-text-primary, #1f1e1d);
+    --text-sec: var(--color-text-secondary, #5e5d59);
+    --border: var(--color-border-primary, rgba(31, 30, 29, 0.15));
+    --stuck: var(--color-text-danger, #a32d2d);
+    --stuck-bg: var(--color-background-danger, #fcebeb);
+    --draft: var(--color-text-warning, #854f0b);
+    --draft-bg: var(--color-background-warning, #faeeda);
+    --ok: var(--color-text-success, #3b6d11);
+    --radius: var(--border-radius-md, 8px);
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  [data-theme="dark"] {
+    --bg: var(--color-background-primary, #262624);
+    --bg-soft: var(--color-background-secondary, #30302e);
+    --text: var(--color-text-primary, #f5f4ef);
+    --text-sec: var(--color-text-secondary, #b4b2a9);
+    --border: var(--color-border-primary, rgba(245, 244, 239, 0.16));
+    --stuck: var(--color-text-danger, #f09595);
+    --stuck-bg: var(--color-background-danger, #501313);
+    --draft: var(--color-text-warning, #fac775);
+    --draft-bg: var(--color-background-warning, #412402);
+    --ok: var(--color-text-success, #97c459);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--text); font: 14px/1.45 var(--font); }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); padding: 14px 16px; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
+  .pager { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-sec); }
+  .pager button { padding: 2px 8px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: 12.5px; color: var(--text-sec); }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .chip.blocking { color: var(--stuck); background: var(--stuck-bg); }
+  .chip.can_continue { color: var(--draft); background: var(--draft-bg); }
+  .chip.informational { color: var(--text-sec); background: var(--bg-soft); }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .context { margin: 0 0 12px; color: var(--text-sec); white-space: pre-line; overflow-wrap: anywhere; }
+  fieldset { border: 0; margin: 0 0 10px; padding: 0; }
+  legend { font-size: 12px; font-weight: 600; color: var(--text-sec); margin-bottom: 6px; padding: 0; }
+  .option { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 6px; cursor: pointer; }
+  .option:has(input:checked) { border-color: var(--text); background: var(--bg-soft); }
+  .option input { margin-top: 3px; }
+  .option .label { font-weight: 600; }
+  .option .desc { display: block; color: var(--text-sec); font-size: 12.5px; }
+  .rec { font-size: 11px; font-weight: 600; color: var(--ok); margin-left: 6px; white-space: nowrap; }
+  .why { margin: -2px 0 10px; font-size: 12.5px; color: var(--text-sec); }
+  .note { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .actions .spacer { flex: 1; }
+  button {
+    font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--text-sec); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button.primary { border-color: var(--text); font-weight: 600; }
+  button.confirm { border-color: var(--draft); color: var(--draft); font-weight: 600; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .linkish { background: none; border: none; padding: 0; color: var(--text-sec); text-decoration: underline; }
+  .status { font-size: 12.5px; color: var(--text-sec); min-height: 1.2em; margin: 10px 0 0; }
+  .status.ok { color: var(--ok); }
+  .status.error { color: var(--stuck); }
+  .empty { margin: 10px 0 2px; color: var(--text-sec); }
+  .copy { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg-soft); }
+  .copy p { margin: 0 0 6px; font-size: 12.5px; color: var(--text-sec); }
+  .copy-row { display: flex; gap: 6px; }
+  .copy input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+</style>
+</head>
+<body>
+<section class="card" aria-labelledby="heading">
+  <div class="head">
+    <h1 id="heading">Decisions waiting for you</h1>
+    <div class="pager" id="pager" hidden>
+      <button type="button" id="prev" aria-label="Previous decision">‹</button>
+      <span id="position" aria-live="polite"></span>
+      <button type="button" id="next" aria-label="Next decision">›</button>
+    </div>
+  </div>
+  <div id="body"><p class="empty">Loading…</p></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="copy" id="copy" hidden>
+    <p id="copy-text"></p>
+    <div class="copy-row">
+      <input type="text" id="copy-url" readonly aria-labelledby="copy-text">
+      <button type="button" id="copy-button">Copy</button>
+    </div>
+  </div>
+</section>
+<script type="module">
+  import {
+    App,
+    applyDocumentTheme,
+    applyHostStyleVariables,
+    applyHostFonts,
+  } from "https://unpkg.com/@modelcontextprotocol/ext-apps@1.7.5/dist/src/app-with-deps.js";
+
+  const app = new App({ name: "AgentPlanner: decisions", version: "1.0.0" }, {}, { autoResize: true });
+  const $ = (id) => document.getElementById(id);
+  let caps = {};
+  let data = null;
+  let index = 0;
+  // Per decision: the option picked so far, and which action waits for a
+  // second click ("approve" or "reject"). Choosing tells an agent to go ahead,
+  // so it takes two clicks.
+  const picked = new Map();
+  const notes = new Map(); // decision id → note typed so far (kept across redraws)
+  let confirming = null;
+
+  const URGENCY = {
+    blocking: "Agent is waiting",
+    can_continue: "Agent can continue",
+    informational: "For your information",
+  };
+
+  const setStatus = (text, kind = "") => { $("status").textContent = text; $("status").className = `status ${kind}`; };
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children.filter((c) => c !== null && c !== undefined));
+    return node;
+  };
+  const withTimeout = (promise, ms = 8000) =>
+    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer from the app after ${ms / 1000} s`)), ms))]);
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) { applyDocumentTheme(ctx.theme); document.documentElement.dataset.theme = ctx.theme; }
+    if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+    if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
+  }
+
+  function render() {
+    const body = $("body");
+    body.replaceChildren();
+    const list = data?.decisions || [];
+    $("pager").hidden = list.length < 2;
+    if (list.length === 0) {
+      body.append(el("p", { className: "empty", textContent: "No decisions are waiting for you." }));
+      return;
+    }
+    index = Math.min(Math.max(index, 0), list.length - 1);
+    $("position").textContent = `${index + 1} of ${list.length}`;
+    $("prev").disabled = index === 0;
+    $("next").disabled = index === list.length - 1;
+
+    const d = list[index];
+    const meta = el("div", { className: "meta" },
+      el("span", { className: `chip ${d.urgency}`, textContent: URGENCY[d.urgency] || d.urgency }),
+      d.plan_title ? el("span", { textContent: `Plan: ${d.plan_title}` }) : null,
+      d.requested_by ? el("span", { textContent: `Asked by ${d.requested_by}` }) : null,
+    );
+    body.append(meta, el("h2", { textContent: d.title }));
+    if (d.context) body.append(el("p", { className: "context", textContent: d.context }));
+
+    const choice = picked.get(d.id) ?? d.options.find((o) => o.recommended)?.label ?? null;
+    if (d.options.length > 0) {
+      const fs = el("fieldset", {}, el("legend", { textContent: "Options" }));
+      d.options.forEach((o, i) => {
+        const input = el("input", { type: "radio", name: `opt-${d.id}`, value: o.label, checked: o.label === choice, id: `opt-${i}` });
+        input.addEventListener("change", () => { picked.set(d.id, o.label); confirming = null; setStatus(""); render(); });
+        const text = el("span", {},
+          el("span", { className: "label", textContent: o.label }),
+          o.recommended ? el("span", { className: "rec", textContent: "★ Recommended" }) : null,
+          o.description ? el("span", { className: "desc", textContent: o.description }) : null,
+        );
+        fs.append(el("label", { className: "option", htmlFor: `opt-${i}` }, input, text));
+      });
+      body.append(fs);
+      if (d.recommendation) body.append(el("p", { className: "why", textContent: `Agent's reason: ${d.recommendation}` }));
+    }
+
+    const note = el("input", { className: "note", type: "text", id: "note", placeholder: "Add a note for the agent (optional)" });
+    note.setAttribute("aria-label", "Note for the agent (optional)");
+    note.value = notes.get(d.id) || "";
+    note.addEventListener("input", () => notes.set(d.id, note.value));
+    body.append(note);
+
+    const approveLabel = d.options.length > 0
+      ? (confirming === "approve" ? `Confirm: ${choice}` : "Choose")
+      : (confirming === "approve" ? "Confirm approve" : "Approve");
+    const approve = el("button", { type: "button", className: confirming === "approve" ? "confirm" : "primary", textContent: approveLabel });
+    approve.disabled = d.options.length > 0 && !choice;
+    approve.addEventListener("click", () => act(d, "approve", choice));
+
+    const later = el("button", { type: "button", textContent: "Later" });
+    later.setAttribute("aria-label", `Later: leave “${d.title}” waiting and go to the next decision`);
+    later.addEventListener("click", () => skip(d));
+
+    const reject = el("button", { type: "button", className: confirming === "reject" ? "confirm" : "", textContent: confirming === "reject" ? "Confirm reject" : "Reject" });
+    reject.addEventListener("click", () => act(d, "reject"));
+
+    const actions = el("div", { className: "actions" }, approve, el("span", { className: "spacer" }), later, reject);
+    if (d.plan_url) {
+      const open = el("button", { type: "button", className: "linkish", textContent: "Open plan" });
+      open.addEventListener("click", () => openUrl(d.plan_url, `“${d.plan_title || "the plan"}”`));
+      actions.append(open);
+    }
+    body.append(actions);
+  }
+
+  // "Later" only moves on in this card. The decision stays waiting in
+  // AgentPlanner (and on Mission Control). It does not call resolve_decision
+  // with "defer": AgentPlanner has no deferred state, so that would close the
+  // decision for good (found by hand-testing, 2026-11-26).
+  function skip(d) {
+    confirming = null;
+    $("copy").hidden = true;
+    const list = data?.decisions || [];
+    if (list.length > 1) {
+      // Move it to the end: the one after it takes its place (or, if it was
+      // already last, start again from the first), and it comes round again.
+      const wasLast = index >= list.length - 1;
+      data.decisions = [...list.filter((x) => x.id !== d.id), d];
+      index = wasLast ? 0 : index;
+    }
+    render();
+    setStatus(`Left “${d.title}” waiting. It stays in AgentPlanner until you decide.`);
+  }
+
+  // Approve and reject take a second click.
+  async function act(d, action, option) {
+    if ((action === "approve" || action === "reject") && confirming !== action) {
+      confirming = action;
+      setStatus(action === "approve"
+        ? `Click Confirm to decide “${option || "approve"}”. The agent will go ahead with it.`
+        : "Click Confirm reject to turn this decision down.");
+      render();
+      return;
+    }
+    confirming = null;
+    if (!caps.serverTools) { setStatus("This app doesn't let cards change decisions. Decide in AgentPlanner instead.", "error"); render(); return; }
+    const note = (notes.get(d.id) || "").trim();
+    const args = { decision_id: d.id, plan_id: d.plan_id, action };
+    if (action === "approve" && option) args.selected_option = option;
+    if (note) args.message = note;
+    const verb = { approve: "Deciding", reject: "Rejecting" }[action];
+    setStatus(`${verb} “${d.title}”…`);
+    document.querySelectorAll("#body button").forEach((b) => { b.disabled = true; });
+    try {
+      const res = await withTimeout(app.callServerTool({ name: "resolve_decision", arguments: args }));
+      if (res?.isError) throw new Error(res.content?.[0]?.text || "resolve_decision failed");
+      const done = { approve: `Decided: ${option || "approved"}.`, reject: "Rejected." }[action];
+      picked.delete(d.id);
+      notes.delete(d.id);
+      await refresh();
+      setStatus(`“${d.title}”: ${done}`, "ok");
+    } catch (err) {
+      setStatus(`Couldn't update “${d.title}”: ${err.message}`, "error");
+      render();
+    }
+  }
+
+  async function refresh() {
+    const res = await withTimeout(app.callServerTool({ name: "pending_decisions", arguments: {} }));
+    if (res?.structuredContent) { data = res.structuredContent; render(); }
+  }
+
+  // Same fallback as the attention card: Claude refuses local http links.
+  function offerCopy(url, label, reason) {
+    $("copy-text").textContent = `${reason} Copy the address to open ${label}:`;
+    $("copy-url").value = url;
+    $("copy").hidden = false;
+    $("copy-url").focus();
+    $("copy-url").select();
+    setStatus("");
+  }
+  $("copy-button").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("copy-url").value); setStatus("Address copied.", "ok"); }
+    catch { $("copy-url").focus(); $("copy-url").select(); setStatus("Copying isn't allowed here. The address is selected: press Ctrl+C."); }
+  });
+  async function openUrl(url, label) {
+    $("copy").hidden = true;
+    setStatus(`Opening ${label}…`);
+    if (!caps.openLinks) { offerCopy(url, label, "This app doesn't let cards open links."); return; }
+    try {
+      const res = await withTimeout(app.openLink({ url }));
+      if (res?.isError) {
+        const local = /^http:\/\/(localhost|127\.0\.0\.1)/i.test(url);
+        offerCopy(url, label, local ? "Claude only opens secure web addresses from cards, and this one is on your own computer." : "Claude didn't open this link.");
+        return;
+      }
+      setStatus(`Opened ${label}.`, "ok");
+    } catch (err) {
+      offerCopy(url, label, `Couldn't open the link (${err.message}).`);
+    }
+  }
+
+  $("prev").addEventListener("click", () => { index -= 1; confirming = null; setStatus(""); $("copy").hidden = true; render(); });
+  $("next").addEventListener("click", () => { index += 1; confirming = null; setStatus(""); $("copy").hidden = true; render(); });
+
+  // Set handlers before connect() so the first notifications aren't missed.
+  app.ontoolresult = (result) => {
+    if (result?.isError) { $("body").replaceChildren(el("p", { className: "empty", textContent: "Couldn't load the decisions." })); setStatus(result.content?.[0]?.text || "", "error"); return; }
+    data = result?.structuredContent || null;
+    if (!data) { $("body").replaceChildren(el("p", { className: "empty", textContent: "No data came back." })); return; }
+    index = 0;
+    render();
+  };
+  app.onhostcontextchanged = (ctx) => applyContext(ctx);
+
+  await app.connect();
+  caps = app.getHostCapabilities() || {};
+  applyContext(app.getHostContext());
+</script>
+</body>
+</html>

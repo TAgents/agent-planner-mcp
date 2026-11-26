@@ -63,7 +63,7 @@ describe('which plans need a person', () => {
 
 describe('the card resource', () => {
   it('is listed and served as an MCP App page, allowed to load the SDK from unpkg', () => {
-    expect(listAppResources()).toEqual([expect.objectContaining({ uri: NEEDS_ATTENTION_URI, mimeType: 'text/html;profile=mcp-app' })]);
+    expect(listAppResources()).toEqual(expect.arrayContaining([expect.objectContaining({ uri: NEEDS_ATTENTION_URI, mimeType: 'text/html;profile=mcp-app' })]));
     const { contents } = readAppResource(NEEDS_ATTENTION_URI);
     expect(contents[0].mimeType).toBe(RESOURCE_MIME_TYPE);
     expect(contents[0].text).toContain('<h1 id="heading">Needs your attention</h1>');
@@ -96,7 +96,7 @@ describe('wired into the server', () => {
     const server = fakeServer();
     setupTools(server, {});
     const { resources } = await server.handlers.get(ListResourcesRequestSchema)();
-    expect(resources.map((r) => r.uri)).toEqual([NEEDS_ATTENTION_URI]);
+    expect(resources.map((r) => r.uri)).toContain(NEEDS_ATTENTION_URI);
     const read = await server.handlers.get(ReadResourceRequestSchema)({ params: { uri: NEEDS_ATTENTION_URI } });
     expect(read.contents[0].uri).toBe(NEEDS_ATTENTION_URI);
     await expect(server.handlers.get(ReadResourceRequestSchema)({ params: { uri: 'ui://nope' } })).rejects.toThrow('Unknown resource');

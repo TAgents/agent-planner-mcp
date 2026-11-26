@@ -22,6 +22,7 @@ const SERVER_INSTRUCTIONS = [
   '- Record / recall knowledge → `add_learning` / `recall_knowledge`',
   '- Queue a human decision → `queue_decision`; resolve one → `resolve_decision`',
   '- The person asks what needs them / what is stuck → `needs_attention` (an interactive card in clients that support MCP Apps)',
+  '- The person asks what they need to decide → `pending_decisions` (a card where they choose, put off or reject; resolves via `resolve_decision`)',
 ].join('\n');
 
 module.exports = { SERVER_INSTRUCTIONS };

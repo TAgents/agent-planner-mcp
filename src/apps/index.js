@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const needsAttention = require('./needsAttention');
+const pendingDecisions = require('./pendingDecisions');
 
 const RESOURCE_MIME_TYPE = 'text/html;profile=mcp-app';
 
@@ -28,6 +29,16 @@ const apps = [
       name: 'Needs your attention',
       description: 'Card listing draft plans waiting for approval and plans with blocked tasks.',
       file: needsAttention.NEEDS_ATTENTION_FILE,
+    },
+  },
+  {
+    tool: pendingDecisions.definition,
+    handler: pendingDecisions.handler,
+    resource: {
+      uri: pendingDecisions.PENDING_DECISIONS_URI,
+      name: 'Decisions waiting for you',
+      description: 'Card showing decisions agents queued for a person, one at a time, with options to choose, put off or reject.',
+      file: pendingDecisions.PENDING_DECISIONS_FILE,
     },
   },
 ];
