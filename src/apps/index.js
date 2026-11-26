@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const needsAttention = require('./needsAttention');
 const pendingDecisions = require('./pendingDecisions');
+const goalHealth = require('./goalHealth');
 
 const RESOURCE_MIME_TYPE = 'text/html;profile=mcp-app';
 
@@ -39,6 +40,16 @@ const apps = [
       name: 'Decisions waiting for you',
       description: 'Card showing decisions agents queued for a person, one at a time, with options to choose, put off or reject.',
       file: pendingDecisions.PENDING_DECISIONS_FILE,
+    },
+  },
+  {
+    tool: goalHealth.definition,
+    handler: goalHealth.handler,
+    resource: {
+      uri: goalHealth.GOAL_HEALTH_URI,
+      name: 'Your goals',
+      description: 'Card showing goal health and progress, and one goal in detail with its criteria, plans and bottlenecks.',
+      file: goalHealth.GOAL_HEALTH_FILE,
     },
   },
 ];
