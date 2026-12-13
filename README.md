@@ -24,6 +24,14 @@ npm run build:mcpb        # produces agent-planner.mcpb
 npm run validate:mcpb     # schema-check manifest.json
 ```
 
+### Publishing a Desktop bundle
+
+1. Bump `package.json`, the lockfile, and `manifest.json` to the same stable version, then merge to `main`.
+2. Optional: run **Actions → Claude Desktop bundle → Run workflow** to build, test, and download a dry-run artifact. Manual runs never publish.
+3. Push the matching `vX.Y.Z` tag from that commit. The workflow tests the package, verifies an MCP handshake from the unpacked bundle, and publishes the bundle and SHA-256 file in a GitHub Release. Only a newer version is allowed to become latest. This does not publish to npm.
+
+The AgentPlanner install API reads the latest release asset and GitHub’s SHA-256 digest automatically. Keep the manifest’s Desktop compatibility floor aligned with that endpoint. If a publish is interrupted after creating a draft, check the draft’s assets before publishing it or removing the draft and rerunning the failed job.
+
 ### Manual config (Claude Desktop, Claude Code, Cursor, etc.)
 
 Add to your MCP client config (`claude_desktop_config.json`, `.cursor/mcp.json`, etc.):

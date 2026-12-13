@@ -1,0 +1,116 @@
+name: Claude Desktop bundle
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check release inputs
+        run: |
+          node <<'JS'
+          const p = require('./package.json');
+          const m = require('./manifest.json');
+          const v = p.version;
+          if (!/^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/.test(v) || m.version !== v) {
+            throw new Error('package.json and manifest.json must have the same stable version');
+          }
+          if (m.compatibility.claude_desktop !== '>=0.10.0') {
+            throw new Error('Update the install API minimum version before changing this compatibility floor');
+          }
+          if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + v) {
+            throw new Error('Tag does not match the package and manifest');
+          }
+          JS
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            git merge-base --is-ancestor HEAD origin/main
+          fi
+      - name: Test and package
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test -- --runInBand
+          npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb validate manifest.json
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb pack . "$RUNNER_TEMP/agent-planner.mcpb"
+      - name: Verify packaged server and checksum
+        run: |
+          unpack="$(mktemp -d)"
+          unzip -q "$RUNNER_TEMP/agent-planner.mcpb" -d "$unpack"
+          export EXPECTED_VERSION="$(node -p 'require("./package.json").version')"
+          cd "$unpack"
+          python3 <<'PY'
+          import json, os, subprocess
+          with open('manifest.json') as f:
+              manifest = json.load(f)
+          version = os.environ['EXPECTED_VERSION']
+          assert manifest['version'] == version
+          request = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+              "protocolVersion": "2024-11-05", "capabilities": {},
+              "clientInfo": {"name": "release-smoke-test", "version": "1"}}}
+          result = subprocess.run(['node', manifest['server']['entry_point']],
+              env={**os.environ, 'MCP_TRANSPORT': 'stdio', 'USER_API_TOKEN': 'smoke-test-only',
+                   'API_URL': 'http://127.0.0.1:1'},
+              input=json.dumps(request) + '\n', text=True, capture_output=True, timeout=15, check=True)
+          replies = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{')]
+          assert any(r.get('id') == 1 and r.get('result', {}).get('serverInfo', {}).get('version') == version
+                     for r in replies), (result.stdout, result.stderr)
+          PY
+          cd "$RUNNER_TEMP"
+          sha256sum agent-planner.mcpb > agent-planner.mcpb.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: claude-desktop-bundle
+          path: |
+            ${{ runner.temp }}/agent-planner.mcpb
+            ${{ runner.temp }}/agent-planner.mcpb.sha256
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    concurrency:
+      group: claude-desktop-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: claude-desktop-bundle
+      - name: Publish the verified bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check agent-planner.mcpb.sha256
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          python3 - "$latest" "$GITHUB_REF_NAME" <<'PY'
+          import re, sys
+          def version(tag):
+              if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+                  raise SystemExit(f'Unexpected release tag: {tag}')
+              return tuple(map(int, tag[1:].split('.')))
+          if version(sys.argv[2]) <= version(sys.argv[1]):
+              raise SystemExit('Refusing to replace the current latest with an equal or older release')
+          PY
+          gh release create "$GITHUB_REF_NAME" agent-planner.mcpb agent-planner.mcpb.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes \
+            --title "$GITHUB_REF_NAME — Claude Desktop bundle"
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
