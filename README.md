@@ -15,7 +15,7 @@ MCP server for [AgentPlanner](https://agentplanner.io) — AI agent orchestratio
 
 ### Claude Desktop — one-click install (`.mcpb`)
 
-The fastest path. Download `agent-planner.mcpb` from the [latest release](https://github.com/TAgents/agent-planner-mcp/releases), double-click it, and Claude Desktop will install the extension and prompt for your AgentPlanner API token. No Node.js setup, no JSON editing.
+The fastest path. Download the [latest `agent-planner.mcpb`](https://github.com/TAgents/agent-planner-mcp/releases/latest/download/agent-planner.mcpb) ([release notes](https://github.com/TAgents/agent-planner-mcp/releases/latest)), double-click it, and Claude Desktop will install the extension and prompt for your AgentPlanner API token. No Node.js setup, no JSON editing.
 
 To build the bundle yourself:
 
