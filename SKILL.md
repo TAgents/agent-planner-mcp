@@ -18,7 +18,7 @@ You have access to the AgentPlanner MCP tools. AgentPlanner is a collaborative p
 > **Prerequisite:** This skill requires the `agent-planner-mcp` MCP server (v1.0.0+) to be connected. Create an API token at Settings → API Tokens on [agentplanner.io](https://agentplanner.io).
 >
 > **Setup by client:**
-> - **Claude Desktop:** Download the [.mcpb](https://github.com/TAgents/agent-planner-mcp/releases/latest), double-click to install
+> - **Claude Desktop:** Download the [latest `.mcpb` bundle](https://github.com/TAgents/agent-planner-mcp/releases/latest/download/agent-planner.mcpb), double-click to install
 > - **Claude Code:** `npx agent-planner-mcp setup`
 > - **Cursor / VS Code:** Add `npx agent-planner-mcp` to your MCP config with env vars `API_URL` and `USER_API_TOKEN`
 > - **ChatGPT:** HTTP endpoint at `https://agentplanner.io/mcp`
