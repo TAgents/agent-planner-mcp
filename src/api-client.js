@@ -683,20 +683,20 @@ const context = {
 };
 
 /**
- * Graphiti Knowledge Graph API functions (proxied through AgentPlanner API)
+ * Knowledge API functions
  */
-const graphiti = {
+const knowledge = {
   /**
-   * Get Graphiti status
-   * GET /knowledge/graphiti/status
+   * Get knowledge store status
+   * GET /knowledge/status
    */
   getStatus: async () => {
-    const response = await apiClient.get('/knowledge/graphiti/status');
+    const response = await apiClient.get('/knowledge/status');
     return response.data;
   },
 
   /**
-   * Add a knowledge episode to Graphiti
+   * Save a knowledge episode
    * POST /knowledge/episodes
    */
   addEpisode: async (data) => {
@@ -705,7 +705,7 @@ const graphiti = {
   },
 
   /**
-   * Search knowledge in Graphiti temporal graph
+   * Search knowledge
    * POST /knowledge/graph-search
    */
   graphSearch: async (data) => {
@@ -714,7 +714,7 @@ const graphiti = {
   },
 
   /**
-   * Search entities in Graphiti
+   * Search the things knowledge is about
    * POST /knowledge/entities
    */
   searchEntities: async (data) => {
@@ -723,7 +723,7 @@ const graphiti = {
   },
 
   /**
-   * Detect contradictions in knowledge
+   * List recorded contradictions
    * POST /knowledge/contradictions
    */
   detectContradictions: async (data) => {
@@ -732,7 +732,7 @@ const graphiti = {
   },
 
   /**
-   * Get recent episodes from Graphiti
+   * Get recent episodes
    * GET /knowledge/episodes
    */
   getEpisodes: async ({ max_episodes = 20 } = {}) => {
@@ -741,7 +741,7 @@ const graphiti = {
   },
 
   /**
-   * Delete an episode from Graphiti
+   * Delete an episode
    * DELETE /knowledge/episodes/:episodeId
    */
   deleteEpisode: async (episodeId) => {
@@ -1016,8 +1016,8 @@ function createApiClient(token, options = {}) {
         return (await client.get(`/context/plan?${params.toString()}`)).data;
       },
     },
-    graphiti: {
-      getStatus: async () => (await client.get('/knowledge/graphiti/status')).data,
+    knowledge: {
+      getStatus: async () => (await client.get('/knowledge/status')).data,
       addEpisode: async (data) => (await client.post('/knowledge/episodes', data)).data,
       graphSearch: async (data) => (await client.post('/knowledge/graph-search', data)).data,
       searchEntities: async (data) => (await client.post('/knowledge/entities', data)).data,
@@ -1118,7 +1118,7 @@ module.exports = {
   workspaces,
   blueprints,
   context,
-  graphiti,
+  knowledge,
   dependencies,
   coherence,
   users,

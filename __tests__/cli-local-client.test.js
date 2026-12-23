@@ -359,7 +359,7 @@ describe('local client helpers', () => {
     const md = localClient.renderCurrentTask(selection, plan, nodeContext, planContext);
     expect(md).toContain('## Coherence warning');
     expect(md).toContain('contradiction_detected');
-    expect(md).toContain('check_contradictions');
+    expect(md).toContain('include_contradictions');
   });
 
   test('renderCurrentTask flags coherence_status stale_beliefs', () => {
@@ -626,7 +626,7 @@ describe('local client helpers', () => {
     createApiClient.mockReturnValue({
       nodes: { updateNodeStatus: jest.fn().mockResolvedValue({}), releaseTask },
       logs: { addLogEntry: jest.fn().mockResolvedValue({}) },
-      graphiti: { addEpisode },
+      knowledge: { addEpisode },
     });
 
     const result = await localClient.updateStatus('done', { dir: tempDir, message: 'Picked JWT — simpler than session cookies for our SPA' });
@@ -655,7 +655,7 @@ describe('local client helpers', () => {
     createApiClient.mockReturnValue({
       nodes: { updateNodeStatus: jest.fn().mockResolvedValue({}), releaseTask: jest.fn().mockResolvedValue({}) },
       logs: { addLogEntry: jest.fn() },
-      graphiti: { addEpisode },
+      knowledge: { addEpisode },
     });
 
     const result = await localClient.updateStatus('done', { dir: tempDir });
@@ -676,7 +676,7 @@ describe('local client helpers', () => {
     createApiClient.mockReturnValue({
       nodes: { updateNodeStatus: jest.fn().mockResolvedValue({}), releaseTask: jest.fn().mockResolvedValue({}) },
       logs: { addLogEntry: jest.fn().mockResolvedValue({}) },
-      graphiti: { addEpisode: jest.fn().mockRejectedValue(new Error('Graphiti unavailable')) },
+      knowledge: { addEpisode: jest.fn().mockRejectedValue(new Error('knowledge unavailable')) },
     });
 
     const result = await localClient.updateStatus('done', { dir: tempDir, message: 'shipped it' });

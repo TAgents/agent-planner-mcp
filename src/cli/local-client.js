@@ -202,7 +202,7 @@ function renderCoherenceWarning(task) {
   // Accept both the public vocabulary and the legacy internal values so the
   // CLI keeps working against older backends.
   if (status === 'contradicted' || status === 'contradiction_detected') {
-    out.push('- Supporting knowledge contains contradictions. Run `check_contradictions` (MCP) and re-verify before acting.');
+    out.push('- Supporting knowledge contains contradictions. Run `recall_knowledge` with `include_contradictions` (MCP) and re-verify before acting.');
   } else if (status === 'outdated' || status === 'stale_beliefs') {
     out.push('- Knowledge backing this task may be outdated. Run `recall_knowledge` (MCP) to refresh before deciding.');
   }
@@ -329,7 +329,7 @@ function renderCurrentTask(selection, plan, nodeContext, planContext) {
   lines.push('- Run `agent-planner-mcp start` when you begin active work (claims the task for 30 min).');
   lines.push('- Do the implementation work in the repo, not in `.agentplanner/`.');
   lines.push('- If blocked, run `agent-planner-mcp blocked --message "why"` (releases the claim).');
-  lines.push('- When complete, run `agent-planner-mcp done --message "what changed"` (logs progress and writes a learning to the temporal graph).');
+  lines.push('- When complete, run `agent-planner-mcp done --message "what changed"` (logs progress and saves it as a learning).');
   lines.push('- Refresh with `agent-planner-mcp context --plan-id ... --node-id ...` when you need updated context.');
   lines.push('');
   lines.push('## Source of truth');
@@ -410,9 +410,9 @@ async function tryRelease(api, planId, nodeId, options = {}) {
 }
 
 async function tryRecordLearning(api, { planId, nodeId, taskTitle, message }) {
-  if (!message || typeof api.graphiti?.addEpisode !== 'function') return false;
+  if (!message || typeof api.knowledge?.addEpisode !== 'function') return false;
   try {
-    await api.graphiti.addEpisode({
+    await api.knowledge.addEpisode({
       content: message,
       name: taskTitle ? `[done] ${taskTitle}` : `[done] ${nodeId}`,
       plan_id: planId,

@@ -32,7 +32,7 @@ AgentPlanner exposes a **BDI-aligned** surface — Beliefs (state queries), Desi
 - `briefing` — bundled mission control state (goals + decisions + my tasks + activity + recommendation) in one call
 - `task_context` — single task at progressive depth 1-4 (task only → +neighborhood → +knowledge → +extended)
 - `goal_state` — single goal deep dive (details + quality + progress + bottlenecks + gaps)
-- `recall_knowledge` — universal knowledge graph query (facts, entities, recent episodes, contradictions)
+- `recall_knowledge` — search what is already known (facts, entities, recent episodes, recorded contradictions)
 - `search` — text search across plans, nodes, content
 - `plan_analysis` — advanced reads: impact analysis, critical path, bottlenecks, coherence
 
@@ -331,17 +331,20 @@ add_learning({
 
 `things` and `facts` say what the note is about. The Knowledge graph merges things by name across notes, so reuse the exact names already there (check with `recall_knowledge`): that is how a topic that keeps coming up becomes visible.
 
-Put a short title on the first line: it becomes the note's title on the Knowledge map. Link to other notes by writing their title in double brackets, `[[Title]]`, and scope the note to the task (`node_id`), plan or goal it came from, so the map can show where it belongs. Without an AI key configured on the server, notes are kept in AgentPlanner's built-in store and `recall_knowledge` is a plain text search; with a key, Graphiti also extracts entities and checks contradictions.
+Put a short title on the first line: it becomes the note's title on the Knowledge map. Link to other notes by writing their title in double brackets, `[[Title]]`, and scope the note to the task (`node_id`), plan or goal it came from, so the map can show where it belongs.
 
 Use `recall_knowledge` before making decisions to check cross-plan history:
 
 ```
 recall_knowledge({
-  query: "knowledge graph backend choice",
+  query: "FalkorDB license",
+  scope: { plan_id: "<plan>" },   // optional; leave it out to search everything
   result_kind: "all",
   include_contradictions: true
 })
 ```
+
+It matches words, not meaning: use the words the note would use, and try another word if nothing comes back. Contradictions are notes someone linked to a task as `contradicts`; nothing detects them automatically, and they are only returned with a scope.
 
 `result_kind` options: `'facts'`, `'entities'`, `'episodes'`, `'all'`. Default is `'all'` — narrow it to control payload size.
 
@@ -363,7 +366,7 @@ The web UI (agentplanner.io) and these tools are the same system in two language
 | **Plan** (an *Intention*) | Committed plan of action that achieves a goal | `form_intention` (create), `extend_intention` (add nodes), `update_plan`, `update_node`, `move_node` |
 | **Knowledge / episode** (a *Belief*) | Facts the agents have learned | `add_learning`, `recall_knowledge` |
 | **Health** | Per-goal `on_track` / `at_risk` / `stale` | `briefing`, `list_goals`, `goal_state` |
-| **Tension / Contradiction** | A coherence conflict — new knowledge contradicts existing facts or tasks (UI "Tensions" card) | `plan_analysis` (coherence), `recall_knowledge` (current vs superseded facts) |
+| **Tension / Contradiction** | A coherence conflict — new knowledge contradicts existing facts or tasks (UI "Tensions" card) | `plan_analysis` (coherence), `recall_knowledge` (`include_contradictions` with a scope) |
 | **Decision queue / "Awaiting you"** | Human approvals pending | `queue_decision`, `resolve_decision` |
 | **Committed vs Proposed** | A goal is *committed* once promoted (`promoted_at` set), *proposed* before | `update_goal({ committed })` |
 | **Attainment vs Execution** | *Attainment* = success criteria met; *Execution* = tasks completed. Distinct numbers. | `record_criterion_progress` (attainment), `update_task` (execution) |

@@ -2,7 +2,7 @@
  * add_learning must return the identifier the API actually gave it.
  *
  * The API responds { episode: <raw bridge payload>, episode_id, pending, ... }
- * and episode_id is NEVER null — when Graphiti's async add_memory yields no
+ * and episode_id is NEVER null — when an older backend's queued write yields no
  * uuid the API mints a `pending:<uuid>` correlation id and writes that same id
  * into episode_node_links, so the caller can correlate the two.
  *
@@ -20,7 +20,7 @@ function parseResponse(response) {
 const handler = intentions.handlers.add_learning;
 
 function clientReturning(payload) {
-  return { graphiti: { addEpisode: jest.fn().mockResolvedValue(payload) } };
+  return { knowledge: { addEpisode: jest.fn().mockResolvedValue(payload) } };
 }
 
 describe('add_learning episode_id', () => {
@@ -50,7 +50,7 @@ describe('add_learning episode_id', () => {
     expect(out.message).toBe('Knowledge queued for ingestion');
   });
 
-  it('returns the real uuid when Graphiti resolved one synchronously', async () => {
+  it('returns the real uuid when the write completed at once', async () => {
     const client = clientReturning({
       episode: { uuid: 'real-uuid' },
       episode_id: 'real-uuid',
@@ -144,7 +144,7 @@ describe('add_learning things and facts', () => {
 
     const out = parseResponse(await handler({ content: 'Graphiti needs a key', things, facts }, client));
 
-    expect(client.graphiti.addEpisode).toHaveBeenCalledWith(expect.objectContaining({ things, facts }));
+    expect(client.knowledge.addEpisode).toHaveBeenCalledWith(expect.objectContaining({ things, facts }));
     expect(out.extracted).toEqual({ things: 2, facts: 1 });
   });
 
@@ -161,7 +161,7 @@ describe('add_learning things and facts', () => {
   it('sends no things or facts keys when the agent gave none', async () => {
     const client = clientReturning({ episode_id: 'n1' });
     await handler({ content: 'x' }, client);
-    const sent = client.graphiti.addEpisode.mock.calls[0][0];
+    const sent = client.knowledge.addEpisode.mock.calls[0][0];
     expect(sent).not.toHaveProperty('things');
     expect(sent).not.toHaveProperty('facts');
   });

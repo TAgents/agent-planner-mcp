@@ -88,7 +88,7 @@ describe('add_learning — entry_type persisted in metadata', () => {
     const addEpisode = jest.fn().mockResolvedValue({ uuid: 'ep-1' });
     await intentions.handlers.add_learning(
       { content: 'X works', entry_type: 'decision', source_description: 'spike' },
-      { graphiti: { addEpisode } },
+      { knowledge: { addEpisode } },
     );
     const body = addEpisode.mock.calls[0][0];
     expect(body.metadata).toEqual({ entry_type: 'decision', source_description: 'spike' });

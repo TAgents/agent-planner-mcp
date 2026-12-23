@@ -54,7 +54,7 @@ Both transports register the **same tool set** from `src/tools.js`. Adding a too
 - **Structure** — plans, nodes, organizations, goals
 - **Dependencies** — create/analyze/traverse/suggest
 - **Context** — progressive depth (4 layers), RPI chain assembly
-- **Knowledge** — `add_learning`, `recall_knowledge`, `find_entities`, `check_contradictions`, `get_recent_episodes`. All flow through the backend's `graphitiBridge`; the old `add_knowledge_entry`/`search_knowledge` tools have been removed.
+- **Knowledge** — `add_learning`, `recall_knowledge`. The backend keeps it all in Postgres (Graphiti was removed on 2026-12-23); search is by words, and contradictions are recorded, not detected.
 - **Agent operations** — `claim_task`, `release_task`, `check_goals_health`
 - **Helpers** — `get_started` (entry point an agent hits to bootstrap)
 
