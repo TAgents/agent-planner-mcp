@@ -15,7 +15,7 @@ metadata:
 
 You have access to the AgentPlanner MCP tools. AgentPlanner is a collaborative planning system where you track work, manage dependencies, and coordinate with humans. This document is your complete reference.
 
-> **Prerequisite:** This skill requires the `agent-planner-mcp` MCP server (v1.0.0+) to be connected. Create an API token at Settings → API Tokens on [agentplanner.io](https://agentplanner.io).
+> **Prerequisite:** This skill requires the `agent-planner-mcp` MCP server (v1.0.0+) to be connected. Clients that support sign-in connect to `https://agentplanner.io/mcp`; others need an API token from Settings → Agents → Advanced on [agentplanner.io](https://agentplanner.io).
 >
 > **Setup by client:**
 > - **Claude Desktop:** Download the [latest `.mcpb` bundle](https://github.com/TAgents/agent-planner-mcp/releases/latest/download/agent-planner.mcpb), double-click to install
@@ -329,7 +329,7 @@ add_learning({
 })
 ```
 
-`things` and `facts` say what the note is about. The Knowledge graph merges things by name across notes, so reuse the exact names already there (check with `recall_knowledge`): that is how a topic that keeps coming up becomes visible.
+`things` and `facts` say what the note is about. Things are merged by name across notes, so reuse the exact names already there (check with `recall_knowledge`): that is how a topic that keeps coming up becomes visible.
 
 Put a short title on the first line: it becomes the note's title on the Knowledge map. Link to other notes by writing their title in double brackets, `[[Title]]`, and scope the note to the task (`node_id`), plan or goal it came from, so the map can show where it belongs.
 

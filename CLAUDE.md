@@ -55,7 +55,7 @@ Both transports register the **same tool set** from `src/tools.js`. Adding a too
 - **Dependencies** — create/analyze/traverse/suggest
 - **Context** — progressive depth (4 layers), RPI chain assembly
 - **Knowledge** — `add_learning`, `recall_knowledge`. The backend keeps it all in Postgres (Graphiti was removed on 2026-12-23); search is by words, and contradictions are recorded, not detected.
-- **Agent operations** — `claim_task`, `release_task`, `check_goals_health`
+- **Agent operations** — `briefing`, `claim_next_task`, `update_task`, `release_task`, `queue_decision`
 - **Helpers** — `get_started` (entry point an agent hits to bootstrap)
 
 `src/tools/bdi/` holds the goal-state / intention / decision tools (Belief-Desire-Intention vocabulary). `src/tools/search-wrapper.js` and `src/search-plan-wrapper.js` are call-site facades.
@@ -79,7 +79,7 @@ Validate the manifest with `npm run validate:mcpb` before shipping. `agent-plann
 | Var | Purpose |
 |---|---|
 | `API_URL` | AgentPlanner REST base — `https://agentplanner.io/api` (hosted) or `http://localhost:3000` (local) |
-| `USER_API_TOKEN` | API token from AP Settings → API Tokens |
+| `USER_API_TOKEN` | API token from AP Settings → Agents → Advanced |
 | `MCP_TRANSPORT` | `stdio` (default) or `http` |
 | `PORT` | HTTP transport port (default 3100) |
 
