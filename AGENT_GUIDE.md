@@ -26,7 +26,7 @@ get_started()
 |---|---|
 | `list_goals` | Goal list with health summary |
 | `update_goal` | Atomic goal change (subsumes link/unlink/achievers) |
-| `create_goal` | Create a new top-level goal (no parent) — agents create goals directly when asked |
+| `create_goal` | Create a new top-level goal (no parent) — agents create goals directly when asked. Reply says which organization and workspace it landed in |
 | `derive_subgoal` | Create a sub-goal under an existing parent |
 
 ### Intentions — execution

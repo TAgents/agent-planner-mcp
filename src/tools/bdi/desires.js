@@ -7,7 +7,7 @@
  * directly — no UI round-trip and no forced approval gate.
  */
 
-const { asOf, formatResponse, errorResponse, safeArray, apiErrorMessage } = require('./_shared');
+const { asOf, formatResponse, errorResponse, safeArray, apiErrorMessage, landingInfo, landingNote } = require('./_shared');
 
 // Success criteria accept plain strings (qualitative) or structured measurable
 // units. A criterion with metric+target+direction becomes "measurable" and
@@ -308,7 +308,8 @@ const createGoalDefinition = {
     "goal that contributes to an existing one, use derive_subgoal instead. " +
     "Defaults to status='active' (live immediately); pass status='draft' only " +
     "if you want it to sit in the pending queue for review. Lands in the user's " +
-    "active organization's default workspace unless workspace_id is given.",
+    "active organization's default workspace unless workspace_id is given. " +
+    "The reply reports organization_id and workspace_id (where it landed).",
   inputSchema: {
     type: 'object',
     properties: {
@@ -351,16 +352,23 @@ async function createGoalHandler(args, apiClient) {
     return errorResponse('create_failed', `Failed to create goal: ${upstream}`);
   }
 
-  return formatResponse({
+  // Tell the agent where the goal landed. When it did not pick a workspace, the
+  // server chose one, so say so (and how to aim elsewhere).
+  const landing = landingInfo(goal);
+  const response = {
     as_of: asOf(),
     goal_id: goal.id,
     title: goal.title,
     status: goal.status,
     is_draft: goal.status === 'draft',
+    ...landing,
     next_step: goal.status === 'draft'
       ? "Goal created as draft. Promote via update_goal({status: 'active'}) once ready."
       : "Goal is active. Add sub-goals with derive_subgoal, or link plans via update_goal({add_linked_plans: [...]}).",
-  });
+  };
+  const note = workspace_id ? null : landingNote(landing, 'goal');
+  if (note) response.landing_note = note;
+  return formatResponse(response);
 }
 
 // ─────────────────────────────────────────────────────────────────────────

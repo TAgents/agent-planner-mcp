@@ -125,7 +125,35 @@ function activePlanNextStep(planId) {
     : `${base} No shareable link available — set AGENTPLANNER_WEB_URL to this deployment's public web address to include one.`;
 }
 
+/**
+ * Where a created goal/plan ended up. The backend returns the full row, so we
+ * can pass its organization and workspace on instead of leaving the agent to
+ * guess. Accepts either casing; returns {} when the row carries neither id, so
+ * older backends simply add nothing.
+ */
+function landingInfo(row) {
+  if (!row || typeof row !== 'object') return {};
+  const organization_id = row.organization_id ?? row.organizationId ?? null;
+  const workspace_id = row.workspace_id ?? row.workspaceId ?? null;
+  if (!organization_id && !workspace_id) return {};
+  return { organization_id, workspace_id };
+}
+
+/**
+ * A plain-language note for the case where the agent did not choose a
+ * workspace and the server picked one. Facts only: where it went, and how to
+ * aim somewhere else. Returns null when there is nothing to say.
+ */
+function landingNote(landing, kind = 'item') {
+  if (!landing || !landing.workspace_id) return null;
+  const org = landing.organization_id ? ` of organization ${landing.organization_id}` : '';
+  return (
+    `No workspace_id was given, so the server placed this ${kind} in workspace ${landing.workspace_id}${org}. ` +
+    'If that is not where you meant to work, pass workspace_id (list_workspaces shows the options).'
+  );
+}
+
 module.exports = {
   asOf, formatResponse, errorResponse, safeArray, apiErrorMessage, isV1Unavailable,
-  webOrigin, planUrl, activePlanNextStep, isNonRoutableHost,
+  webOrigin, planUrl, activePlanNextStep, isNonRoutableHost, landingInfo, landingNote,
 };
