@@ -16,40 +16,33 @@ You are running a scheduled alignment review. Your job is to check that goals, p
 
 ## Steps
 
-### 1. Check what's stale
+### 1. See how things stand
 
 ```
-check_coherence_pending()
-```
-
-This returns plans and goals that have changed since their last review. If everything is up to date, report that and stop.
-
-### 2. Review each stale plan
-
-For each stale plan:
-
-```
-run_coherence_check({ plan_id: "<plan_id>" })
-```
-
-This evaluates:
-- **Coverage** — do tasks map to the goal?
-- **Specificity** — do tasks have clear descriptions?
-- **Ordering** — are dependencies explicit?
-- **Knowledge** — do tasks have supporting knowledge?
-
-Note the quality score and any issues.
-
-### 3. Check goal health
-
-```
-check_goals_health()
+briefing()
 ```
 
 Look for:
 - Goals marked `at_risk` or `stale`
-- Bottlenecks blocking progress
-- Pending decisions that need human attention
+- Decisions that need a human
+
+### 2. Check each active plan
+
+```
+list_plans({ filter: { status: ["active"] } })
+plan_analysis({ plan_id: "<plan_id>", type: "coherence" })
+plan_analysis({ plan_id: "<plan_id>", type: "bottlenecks" })
+```
+
+`coherence` reports what doesn't fit together: knowledge recorded against a task, a description that says one thing while the dependencies do another, and tasks that wait for something no agent can finish.
+
+### 3. Look at the goals in trouble
+
+```
+goal_state({ goal_id: "<goal_id>" })
+```
+
+Note its progress, plan quality and bottlenecks.
 
 ### 4. Report findings
 
@@ -59,8 +52,8 @@ Summarize what you found:
 ## Alignment Review — [date]
 
 ### Plans Reviewed
-- Plan A: Q:85% ✓ (was stale, now checked)
-- Plan B: Q:62% ⚠ (low specificity — 3 tasks lack descriptions)
+- Plan A: nothing wrong
+- Plan B: 3 tasks lack descriptions, 1 bottleneck
 
 ### Goal Health
 - Goal X: on_track (40% progress, no blockers)
@@ -68,11 +61,11 @@ Summarize what you found:
 ### Issues Found
 - [ ] Plan B task "Widget API" has no description
 - [ ] No knowledge found for "Backup automation" task
-- [ ] Goal X has 1 contradiction in knowledge graph
+- [ ] Goal X has 1 note that contradicts a task
 
 ### Recommended Actions
 - Add descriptions to Plan B tasks
-- Research backup strategy and add knowledge episode
+- Research backup strategy and write down what you learn (`add_learning`)
 - Review contradiction and update affected task
 ```
 
@@ -80,14 +73,12 @@ If you have access to a notification channel (Slack, webhook), post the summary 
 
 ## When to Run
 
-- **Daily**: Quick check — just `check_coherence_pending` and review stale items
+- **Daily**: Quick check — just `briefing`
 - **Weekly**: Full review — check all plans, goals, knowledge coverage
 - **Before major work**: Run as preflight before starting a new sprint or phase
 
 ## Triggering
 
 This review can be triggered by:
-- **Claude Code**: `/review` command or `npx agent-planner-mcp review`
-- **OpenClaw**: Schedule as a recurring task via `openclaw schedule`
-- **Cron**: Any scheduler that can invoke an MCP tool or HTTP endpoint
-- **Manual**: Human clicks "Evaluate" in the Plan Health panel
+- **An agent you ask**: give it this file and say "do an alignment review"
+- **OpenClaw or another scheduler**: run an agent with this file on a schedule

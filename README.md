@@ -4,12 +4,12 @@
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 [![MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-MCP server for [AgentPlanner](https://agentplanner.io) — AI agent orchestration with planning, dependencies, knowledge graphs, and human oversight. Works with Claude Desktop, Claude Code, ChatGPT, Cursor, Windsurf, Cline, and any MCP-compatible client.
+MCP server for [AgentPlanner](https://agentplanner.io) — AI agent orchestration with planning, dependencies, shared knowledge, and human oversight. Works with Claude Desktop, Claude Code, ChatGPT, Cursor, Windsurf, Cline, and any MCP-compatible client.
 
 ## Prerequisites
 
 - An AgentPlanner account at [agentplanner.io](https://agentplanner.io)
-- An API token (Settings > API Tokens in the AgentPlanner UI)
+- For clients that can't sign in, an API token: **Settings → Agents → Advanced: make a token by hand**. Claude, ChatGPT and other clients that support sign-in only need the address `https://agentplanner.io/mcp`
 
 ## Setup
 
@@ -129,7 +129,7 @@ Beyond title, description, agent_instructions, and acceptance criteria, the gene
 | Rich, structured tool access from inside an MCP-aware agent (Claude Desktop, Cursor, etc.) | **MCP** (run `npx agent-planner-mcp` as an MCP server) |
 | Direct programmatic integration from your own service | **API** (REST endpoints; same routes the MCP and CLI use) |
 
-The CLI is intentionally thin: it covers the read context + writeback loop and nothing else. For decomposition, dependency creation, knowledge graph queries, RPI chains, coherence runs, and goal management, use the MCP server (or the API directly).
+The CLI is intentionally thin: it covers the read context + writeback loop and nothing else. For decomposition, dependency creation, knowledge search, RPI chains, coherence checks, and goal management, use the MCP server (or the API directly).
 
 ## Agent Loop Facade
 
