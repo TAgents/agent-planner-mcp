@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your goals</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, #ffffff);
+    --bg-soft: var(--color-background-secondary, #f5f4ef);
+    --text: var(--color-text-primary, #1f1e1d);
+    --text-sec: var(--color-text-secondary, #5e5d59);
+    --border: var(--color-border-primary, rgba(31, 30, 29, 0.15));
+    --stuck: var(--color-text-danger, #a32d2d);
+    --stuck-bg: var(--color-background-danger, #fcebeb);
+    --draft: var(--color-text-warning, #854f0b);
+    --draft-bg: var(--color-background-warning, #faeeda);
+    --ok: var(--color-text-success, #3b6d11);
+    --ok-bg: var(--color-background-success, #eaf3de);
+    --bar: var(--color-text-secondary, #5e5d59);
+    --radius: var(--border-radius-md, 8px);
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  [data-theme="dark"] {
+    --bg: var(--color-background-primary, #262624);
+    --bg-soft: var(--color-background-secondary, #30302e);
+    --text: var(--color-text-primary, #f5f4ef);
+    --text-sec: var(--color-text-secondary, #b4b2a9);
+    --border: var(--color-border-primary, rgba(245, 244, 239, 0.16));
+    --stuck: var(--color-text-danger, #f09595);
+    --stuck-bg: var(--color-background-danger, #501313);
+    --draft: var(--color-text-warning, #fac775);
+    --draft-bg: var(--color-background-warning, #412402);
+    --ok: var(--color-text-success, #97c459);
+    --ok-bg: var(--color-background-success, #173404);
+    --bar: var(--color-text-secondary, #b4b2a9);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--text); font: 14px/1.45 var(--font); }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); padding: 14px 16px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+  h3 { font-size: 12px; font-weight: 600; color: var(--text-sec); margin: 14px 0 6px; }
+  .summary { color: var(--text-sec); font-size: 13px; margin: 2px 0 10px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.at_risk { color: var(--stuck); background: var(--stuck-bg); }
+  .chip.stale { color: var(--draft); background: var(--draft-bg); }
+  .chip.on_track { color: var(--ok); background: var(--ok-bg); }
+  .chip.new { color: var(--text-sec); background: var(--bg-soft); }
+  .row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) 90px 3.5em auto; gap: 10px; align-items: center;
+    padding: 10px 4px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .row:hover { background: var(--bg-soft); }
+  .row .title { font-weight: 600; overflow-wrap: anywhere; }
+  .row .sub { display: block; font-weight: 400; font-size: 12.5px; color: var(--text-sec); }
+  .pct { font-size: 12.5px; color: var(--text-sec); text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--bar); }
+  .detail-head { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; }
+  .detail-head h2 { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 12.5px; color: var(--text-sec); }
+  .progress .bar { flex: 1; max-width: 220px; }
+  .desc { margin: 8px 0 0; color: var(--text-sec); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+  .list li { padding: 4px 0; overflow-wrap: anywhere; }
+  .list .muted, .muted { color: var(--text-sec); font-size: 12.5px; }
+  .bottleneck { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+  .bottleneck:first-child { border-top: 0; }
+  .bottleneck .name { flex: 1; overflow-wrap: anywhere; }
+  button {
+    font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--text-sec); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .linkish { background: none; border: none; padding: 0; color: var(--text-sec); text-decoration: underline; }
+  .footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 12px; }
+  .status { font-size: 12.5px; color: var(--text-sec); min-height: 1.2em; margin: 10px 0 0; }
+  .status.ok { color: var(--ok); }
+  .status.error { color: var(--stuck); }
+  .copy { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg-soft); }
+  .copy p { margin: 0 0 6px; font-size: 12.5px; color: var(--text-sec); }
+  .copy-row { display: flex; gap: 6px; }
+  .copy input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+</style>
+</head>
+<body>
+<section class="card" aria-labelledby="heading">
+  <h1 id="heading">Your goals</h1>
+  <div id="body"><p class="summary">Loading…</p></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="copy" id="copy" hidden>
+    <p id="copy-text"></p>
+    <div class="copy-row">
+      <input type="text" id="copy-value" readonly aria-labelledby="copy-text">
+      <button type="button" id="copy-button">Copy</button>
+    </div>
+  </div>
+</section>
+<script type="module">
+  import {
+    App,
+    applyDocumentTheme,
+    applyHostStyleVariables,
+    applyHostFonts,
+  } from "https://unpkg.com/@modelcontextprotocol/ext-apps@1.7.5/dist/src/app-with-deps.js";
+
+  const app = new App({ name: "AgentPlanner: goals", version: "1.0.0" }, {}, { autoResize: true });
+  const $ = (id) => document.getElementById(id);
+  let caps = {};
+  let overview = null; // last overview, so "All goals" needs no reload
+  let detail = null;   // goal shown in detail, or null for the overview
+
+  const HEALTH = { at_risk: "At risk", stale: "Stale", new: "New", on_track: "On track" };
+  const STATUS = { not_started: "not started", in_progress: "in progress", blocked: "blocked", completed: "done", active: "active", draft: "draft", archived: "archived" };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const setStatus = (text, kind = "") => { $("status").textContent = text; $("status").className = `status ${kind}`; };
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+    return node;
+  };
+  const withTimeout = (promise, ms = 8000) =>
+    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer from the app after ${ms / 1000} s`)), ms))]);
+
+  function bar(percent, label) {
+    const b = el("div", { className: "bar" }, el("span"));
+    b.firstChild.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+    b.setAttribute("role", "progressbar");
+    b.setAttribute("aria-valuemin", "0");
+    b.setAttribute("aria-valuemax", "100");
+    b.setAttribute("aria-valuenow", String(percent));
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+  const chip = (health) => el("span", { className: `chip ${health}`, textContent: HEALTH[health] || health });
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) { applyDocumentTheme(ctx.theme); document.documentElement.dataset.theme = ctx.theme; }
+    if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+    if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
+  }
+
+  function render() {
+    $("copy").hidden = true;
+    if (detail) renderDetail(detail); else renderOverview(overview);
+  }
+
+  function renderOverview(data) {
+    const body = $("body");
+    body.replaceChildren();
+    $("heading").textContent = "Your goals";
+    if (!data) { body.append(el("p", { className: "summary", textContent: "Loading…" })); return; }
+    const { counts, goals } = data;
+    body.append(el("p", { className: "summary", textContent: counts.total === 0
+      ? "You have no active goals."
+      : `${plural(counts.total, "active goal", "active goals")} · ${counts.need_a_look === 0 ? "none need a look" : `${counts.need_a_look} need a look`}` }));
+    const list = el("ul");
+    for (const g of goals) {
+      const row = el("button", { type: "button", className: "row" },
+        chip(g.health),
+        el("span", { className: "title" }, g.title,
+          el("span", { className: "sub", textContent: `${plural(g.plans, "plan", "plans")} · ${g.done} of ${g.total} tasks${g.blocked ? ` · ${g.blocked} blocked` : ""}` })),
+        bar(g.percent, `${g.title}: ${g.percent}% done`),
+        el("span", { className: "pct", textContent: `${g.percent}%` }),
+        el("span", { "aria-hidden": "true", textContent: "›" }),
+      );
+      row.setAttribute("aria-label", `${g.title}, ${HEALTH[g.health] || g.health}, ${g.percent}% done. Show details`);
+      row.addEventListener("click", () => openGoal(g));
+      list.append(el("li", {}, row));
+    }
+    body.append(list);
+  }
+
+  function renderDetail(g) {
+    const body = $("body");
+    body.replaceChildren();
+    $("heading").textContent = "Your goals";
+    const back = el("button", { type: "button", className: "linkish", textContent: "← All goals" });
+    back.addEventListener("click", async () => {
+      detail = null;
+      setStatus("");
+      if (!overview) await loadOverview(); else render();
+    });
+    body.append(back);
+
+    body.append(el("div", { className: "detail-head" }, el("h2", { textContent: g.title }), chip(g.health)));
+    body.append(el("div", { className: "progress" },
+      bar(g.percent, `${g.percent}% done`),
+      el("span", { textContent: `${g.percent}% · ${g.done} of ${g.total} tasks${g.in_progress ? ` · ${g.in_progress} in progress` : ""}${g.blocked ? ` · ${g.blocked} blocked` : ""}` })));
+    if (g.pending_decisions) body.append(el("p", { className: "muted", textContent: `${plural(g.pending_decisions, "decision waits", "decisions wait")} for you on this goal.` }));
+
+    body.append(el("h3", { textContent: "Success criteria" }));
+    if (g.criteria.length) {
+      body.append(el("ul", { className: "list" }, ...g.criteria.map((c) => el("li", { textContent: `• ${c}` }))));
+      if (g.criteria_measurable === 0) body.append(el("p", { className: "muted", textContent: "These are written as sentences, so AgentPlanner can't tell yet whether they're met." }));
+      else body.append(el("p", { className: "muted", textContent: `${g.criteria_met} of ${g.criteria_measurable} measurable criteria met.` }));
+    } else {
+      body.append(el("p", { className: "muted", textContent: "No success criteria yet." }));
+    }
+
+    body.append(el("h3", { textContent: "Holding it up" }));
+    if (g.bottlenecks.length) {
+      const list = el("ul");
+      for (const b of g.bottlenecks) {
+        const ask = el("button", { type: "button", textContent: "Ask in chat" });
+        ask.setAttribute("aria-label", `Ask in chat for help with “${b.title}”`);
+        ask.addEventListener("click", () => askInChat(b, g));
+        list.append(el("li", { className: "bottleneck" },
+          el("span", { className: "name" }, b.title, el("span", { className: "muted", textContent: ` · ${STATUS[b.status] || b.status}` })),
+          ask));
+      }
+      body.append(list);
+    } else {
+      body.append(el("p", { className: "muted", textContent: "Nothing is holding it up." }));
+    }
+
+    body.append(el("h3", { textContent: "Plans" }));
+    if (g.plans.length) {
+      const list = el("ul", { className: "list" });
+      for (const p of g.plans) {
+        const li = el("li", {}, `${p.title} `, el("span", { className: "muted", textContent: `(${STATUS[p.status] || p.status})` }));
+        if (p.url) {
+          const open = el("button", { type: "button", className: "linkish", textContent: "Open" });
+          open.style.marginLeft = "8px";
+          open.addEventListener("click", () => openUrl(p.url, `“${p.title}”`));
+          li.append(open);
+        }
+        list.append(li);
+      }
+      body.append(list);
+    } else {
+      body.append(el("p", { className: "muted", textContent: "No plans are working on this goal yet." }));
+    }
+
+    if (g.url) {
+      const open = el("button", { type: "button", className: "linkish", textContent: "Open goal in AgentPlanner" });
+      open.addEventListener("click", () => openUrl(g.url, "the goal"));
+      body.append(el("div", { className: "footer" }, el("span"), open));
+    }
+  }
+
+  async function openGoal(g) {
+    setStatus(`Loading “${g.title}”…`);
+    try {
+      if (!caps.serverTools) throw new Error("this app doesn't let cards load more");
+      const res = await withTimeout(app.callServerTool({ name: "goal_health", arguments: { goal_id: g.id } }));
+      if (res?.isError || !res?.structuredContent?.goal) throw new Error(res?.content?.[0]?.text || "no details came back");
+      detail = res.structuredContent.goal;
+      setStatus("");
+      render();
+    } catch (err) {
+      setStatus(`Couldn't load the details: ${err.message}`, "error");
+    }
+  }
+
+  async function loadOverview() {
+    try {
+      const res = await withTimeout(app.callServerTool({ name: "goal_health", arguments: {} }));
+      if (res?.structuredContent?.mode === "overview") overview = res.structuredContent;
+    } catch (err) {
+      setStatus(`Couldn't load your goals: ${err.message}`, "error");
+    }
+    render();
+  }
+
+  // Hand the bottleneck to the AI app as a chat message. If the app doesn't take
+  // messages from cards, show the text to paste instead.
+  async function askInChat(b, g) {
+    const text = `Help me get the task "${b.title}" moving. It is holding up my goal "${g.title}" in AgentPlanner. What is blocking it, and what should happen next?`;
+    $("copy").hidden = true;
+    if (!caps.message) { offerCopy(text, "This app doesn't let cards write in the chat. Copy this and send it yourself:"); return; }
+    setStatus("Sending it to the chat…");
+    try {
+      const res = await withTimeout(app.sendMessage({ role: "user", content: [{ type: "text", text }] }));
+      if (res?.isError) throw new Error("the app didn't accept the message");
+      setStatus(`Sent to the chat: “${b.title}”.`, "ok");
+    } catch (err) {
+      offerCopy(text, `Couldn't send it (${err.message}). Copy this and send it yourself:`);
+    }
+  }
+
+  // Shared copy fallback, for refused links and for messages.
+  function offerCopy(value, reason) {
+    $("copy-text").textContent = reason;
+    $("copy-value").value = value;
+    $("copy").hidden = false;
+    $("copy-value").focus();
+    $("copy-value").select();
+    setStatus("");
+  }
+  $("copy-button").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("copy-value").value); setStatus("Copied.", "ok"); }
+    catch { $("copy-value").focus(); $("copy-value").select(); setStatus("Copying isn't allowed here. The text is selected: press Ctrl+C."); }
+  });
+
+  async function openUrl(url, label) {
+    $("copy").hidden = true;
+    setStatus(`Opening ${label}…`);
+    if (!caps.openLinks) { offerCopy(url, `This app doesn't let cards open links. Copy the address to open ${label}:`); return; }
+    try {
+      const res = await withTimeout(app.openLink({ url }));
+      if (res?.isError) {
+        const local = /^http:\/\/(localhost|127\.0\.0\.1)/i.test(url);
+        offerCopy(url, `${local ? "This app only opens secure web addresses from cards, and this one is on your own computer." : "The app didn't open this link."} Copy the address to open ${label}:`);
+        return;
+      }
+      setStatus(`Opened ${label}.`, "ok");
+    } catch (err) {
+      offerCopy(url, `Couldn't open the link (${err.message}). Copy the address to open ${label}:`);
+    }
+  }
+
+  // Set handlers before connect() so the first notifications aren't missed.
+  app.ontoolresult = (result) => {
+    if (result?.isError) { $("body").replaceChildren(el("p", { className: "summary", textContent: "Couldn't load your goals." })); setStatus(result.content?.[0]?.text || "", "error"); return; }
+    const data = result?.structuredContent;
+    if (!data) { $("body").replaceChildren(el("p", { className: "summary", textContent: "No data came back." })); return; }
+    if (data.mode === "detail") { detail = data.goal; overview = null; } else { overview = data; detail = null; }
+    render();
+  };
+  app.onhostcontextchanged = (ctx) => applyContext(ctx);
+
+  await app.connect();
+  caps = app.getHostCapabilities() || {};
+  applyContext(app.getHostContext());
+</script>
+</body>
+</html>

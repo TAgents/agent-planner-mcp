@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Needs your attention</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, #ffffff);
+    --bg-soft: var(--color-background-secondary, #f5f4ef);
+    --text: var(--color-text-primary, #1f1e1d);
+    --text-sec: var(--color-text-secondary, #5e5d59);
+    --border: var(--color-border-primary, rgba(31, 30, 29, 0.15));
+    --stuck: var(--color-text-danger, #a32d2d);
+    --stuck-bg: var(--color-background-danger, #fcebeb);
+    --draft: var(--color-text-warning, #854f0b);
+    --draft-bg: var(--color-background-warning, #faeeda);
+    --ok: var(--color-text-success, #3b6d11);
+    --radius: var(--border-radius-md, 8px);
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  [data-theme="dark"] {
+    --bg: var(--color-background-primary, #262624);
+    --bg-soft: var(--color-background-secondary, #30302e);
+    --text: var(--color-text-primary, #f5f4ef);
+    --text-sec: var(--color-text-secondary, #b4b2a9);
+    --border: var(--color-border-primary, rgba(245, 244, 239, 0.16));
+    --stuck: var(--color-text-danger, #f09595);
+    --stuck-bg: var(--color-background-danger, #501313);
+    --draft: var(--color-text-warning, #fac775);
+    --draft-bg: var(--color-background-warning, #412402);
+    --ok: var(--color-text-success, #97c459);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--text); font: 14px/1.45 var(--font); }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); padding: 14px 16px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  .summary { color: var(--text-sec); font-size: 13px; margin: 2px 0 12px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.item { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .chip.blocked { color: var(--stuck); background: var(--stuck-bg); }
+  .chip.draft { color: var(--draft); background: var(--draft-bg); }
+  .main { flex: 1; min-width: 0; }
+  .title { font-weight: 600; overflow-wrap: anywhere; }
+  .sub { color: var(--text-sec); font-size: 12.5px; }
+  .actions { flex: none; display: flex; gap: 6px; }
+  button {
+    font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); cursor: pointer;
+  }
+  button:hover { border-color: var(--text-sec); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button.confirm { border-color: var(--draft); color: var(--draft); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .status { font-size: 12.5px; color: var(--text-sec); min-height: 1.2em; }
+  .status.ok { color: var(--ok); }
+  .status.error { color: var(--stuck); }
+  .empty { padding: 8px 0 2px; color: var(--text-sec); }
+  .linkish { background: none; border: none; padding: 0; color: var(--text-sec); text-decoration: underline; }
+  .copy { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg-soft); }
+  .copy p { margin: 0 0 6px; font-size: 12.5px; color: var(--text-sec); }
+  .copy-row { display: flex; gap: 6px; }
+  .copy input {
+    flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .copy input:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<section class="card" aria-labelledby="heading">
+  <h1 id="heading">Needs your attention</h1>
+  <p class="summary" id="summary">Loading…</p>
+  <ul id="list"></ul>
+  <div class="footer">
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <button type="button" class="linkish" id="all" hidden>All plans in AgentPlanner</button>
+  </div>
+  <div class="copy" id="copy" hidden>
+    <p id="copy-text"></p>
+    <div class="copy-row">
+      <input type="text" id="copy-url" readonly aria-labelledby="copy-text">
+      <button type="button" id="copy-button">Copy</button>
+    </div>
+  </div>
+</section>
+<script type="module">
+  import {
+    App,
+    applyDocumentTheme,
+    applyHostStyleVariables,
+    applyHostFonts,
+  } from "https://unpkg.com/@modelcontextprotocol/ext-apps@1.7.5/dist/src/app-with-deps.js";
+
+  const app = new App({ name: "AgentPlanner: needs your attention", version: "1.0.0" }, {}, { autoResize: true });
+  const $ = (id) => document.getElementById(id);
+  let data = null;
+  let confirming = null; // plan_id waiting for a second click on "Activate"
+
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const setStatus = (text, kind = "") => { $("status").textContent = text; $("status").className = `status ${kind}`; };
+
+  // What the host allows the card to do (set after connect).
+  let caps = {};
+
+  // A host request that never answers must not look like nothing happened.
+  const withTimeout = (promise, ms = 8000) =>
+    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer from the app after ${ms / 1000} s`)), ms))]);
+
+  // When a link can't be opened, hand over the address instead: shown
+  // selected, with a Copy button. Claude opens https addresses from cards but
+  // refuses local ones such as http://localhost (seen 2026-11-26).
+  function offerCopy(url, label, reason) {
+    $("copy-text").textContent = `${reason} Copy the address to open ${label}:`;
+    $("copy-url").value = url;
+    $("copy").hidden = false;
+    $("copy-url").focus();
+    $("copy-url").select();
+    setStatus("");
+  }
+
+  $("copy-button").addEventListener("click", async () => {
+    const url = $("copy-url").value;
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus("Address copied.", "ok");
+    } catch {
+      $("copy-url").focus();
+      $("copy-url").select();
+      setStatus("Copying isn't allowed here. The address is selected: press Ctrl+C.");
+    }
+  });
+
+  async function openUrl(url, label) {
+    $("copy").hidden = true;
+    setStatus(`Opening ${label}…`);
+    if (!caps.openLinks) { offerCopy(url, label, "This app doesn't let cards open links."); return; }
+    try {
+      const res = await withTimeout(app.openLink({ url }));
+      if (res?.isError) {
+        const local = /^http:\/\/(localhost|127\.0\.0\.1)/i.test(url);
+        offerCopy(url, label, local
+          ? "This app only opens secure web addresses from cards, and this one is on your own computer."
+          : "The app didn't open this link.");
+        return;
+      }
+      setStatus(`Opened ${label}.`, "ok");
+    } catch (err) {
+      offerCopy(url, label, `Couldn't open the link (${err.message}).`);
+    }
+  }
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) { applyDocumentTheme(ctx.theme); document.documentElement.dataset.theme = ctx.theme; }
+    if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+    if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
+  }
+
+  function render() {
+    const list = $("list");
+    list.replaceChildren();
+    if (!data) return;
+    const { counts, items, more, plans_url } = data;
+    $("summary").textContent = counts.total === 0
+      ? "Nothing needs you right now."
+      : `${plural(counts.blocked, "plan is stuck", "plans are stuck")} · ${plural(counts.drafts, "draft waits", "drafts wait")} for approval`;
+
+    for (const item of items) {
+      const li = document.createElement("li");
+      li.className = "item";
+
+      const chip = document.createElement("span");
+      chip.className = `chip ${item.reason}`;
+      chip.textContent = item.reason === "blocked" ? "Stuck" : "Draft";
+
+      const main = document.createElement("div");
+      main.className = "main";
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = item.title;
+      const sub = document.createElement("div");
+      sub.className = "sub";
+      sub.textContent = item.reason === "blocked"
+        ? `${plural(item.blocked, "blocked task", "blocked tasks")} · ${item.done} of ${item.total} done`
+        : "Waiting for someone to activate it";
+      main.append(title, sub);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      if (item.url) {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = "Open";
+        open.setAttribute("aria-label", `Open ${item.title} in AgentPlanner`);
+        open.addEventListener("click", () => openUrl(item.url, `“${item.title}”`));
+        actions.append(open);
+      }
+      if (item.reason === "draft") {
+        const activate = document.createElement("button");
+        activate.type = "button";
+        const waiting = confirming === item.plan_id;
+        activate.textContent = waiting ? "Confirm" : "Activate";
+        activate.className = waiting ? "confirm" : "";
+        activate.setAttribute("aria-label", waiting ? `Confirm activating ${item.title}` : `Activate ${item.title}`);
+        activate.addEventListener("click", () => onActivate(item, activate));
+        actions.append(activate);
+      }
+
+      li.append(chip, main, actions);
+      list.append(li);
+    }
+
+    if (more > 0) {
+      const li = document.createElement("li");
+      li.className = "item sub";
+      li.textContent = `…and ${more} more`;
+      list.append(li);
+    }
+    if (counts.total === 0) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No draft plans wait for approval, and no plan has blocked tasks.";
+      list.append(li);
+    }
+    $("all").hidden = !plans_url;
+  }
+
+  // Activation is the approval step, so it takes two clicks: Activate, then Confirm.
+  async function onActivate(item, button) {
+    if (confirming !== item.plan_id) {
+      confirming = item.plan_id;
+      setStatus(`Click Confirm to activate “${item.title}”. Agents can then start its tasks.`);
+      render();
+      return;
+    }
+    confirming = null;
+    if (!caps.serverTools) {
+      setStatus(`This app doesn't let cards change plans. Activate “${item.title}” in AgentPlanner instead.`, "error");
+      render();
+      return;
+    }
+    button.disabled = true;
+    setStatus(`Activating “${item.title}”…`);
+    try {
+      const res = await withTimeout(app.callServerTool({ name: "update_plan", arguments: { plan_id: item.plan_id, status: "active" } }));
+      if (res?.isError) throw new Error(res.content?.[0]?.text || "update_plan failed");
+      await refresh();
+      setStatus(`Activated “${item.title}”.`, "ok");
+    } catch (err) {
+      setStatus(`Couldn't activate “${item.title}”: ${err.message}`, "error");
+      render();
+    }
+  }
+
+  async function refresh() {
+    const res = await withTimeout(app.callServerTool({ name: "needs_attention", arguments: {} }));
+    if (res?.structuredContent) { data = res.structuredContent; render(); }
+  }
+
+  $("all").addEventListener("click", () => data?.plans_url && openUrl(data.plans_url, "all plans"));
+
+  // Set handlers before connect() so the first notifications aren't missed.
+  app.ontoolresult = (result) => {
+    if (result?.isError) { $("summary").textContent = "Couldn't load your plans."; setStatus(result.content?.[0]?.text || "", "error"); return; }
+    data = result?.structuredContent || null;
+    if (!data) { $("summary").textContent = "No data came back."; return; }
+    render();
+  };
+  app.onhostcontextchanged = (ctx) => applyContext(ctx);
+
+  await app.connect();
+  caps = app.getHostCapabilities() || {};
+  applyContext(app.getHostContext());
+</script>
+</body>
+</html>

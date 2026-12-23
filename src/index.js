@@ -77,7 +77,9 @@ async function main() {
         version: process.env.MCP_SERVER_VERSION || version
       }, {
         capabilities: {
-          tools: {}
+          tools: {},
+          // MCP Apps cards are ui:// resources (see src/apps).
+          resources: {}
         },
         // Shown to the model on connect — the no-skill safety net mapping plain
         // intents to the BDI tool names + pointing at get_started.
