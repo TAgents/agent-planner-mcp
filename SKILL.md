@@ -318,11 +318,20 @@ Use `add_learning` to record:
 
 ```
 add_learning({
-  content: "Switched to Neo4j Community from FalkorDB because SSPL conflicts with our SaaS license model.",
+  content: "Neo4j Community instead of FalkorDB\nSwitched because SSPL conflicts with our SaaS license model. See [[SaaS license model]].",
   scope: { plan_id: "<plan>" },
-  entry_type: "decision"
+  entry_type: "decision",
+  things: [{ name: "Neo4j Community", kind: "tool" }, { name: "FalkorDB", kind: "tool" }, { name: "SSPL", kind: "document" }],
+  facts: [
+    { subject: "Neo4j Community", relation: "replaced", object: "FalkorDB" },
+    { subject: "SSPL", relation: "conflicts with", object: "SaaS license model" }
+  ]
 })
 ```
+
+`things` and `facts` say what the note is about. The Knowledge graph merges things by name across notes, so reuse the exact names already there (check with `recall_knowledge`): that is how a topic that keeps coming up becomes visible.
+
+Put a short title on the first line: it becomes the note's title on the Knowledge map. Link to other notes by writing their title in double brackets, `[[Title]]`, and scope the note to the task (`node_id`), plan or goal it came from, so the map can show where it belongs. Without an AI key configured on the server, notes are kept in AgentPlanner's built-in store and `recall_knowledge` is a plain text search; with a key, Graphiti also extracts entities and checks contradictions.
 
 Use `recall_knowledge` before making decisions to check cross-plan history:
 

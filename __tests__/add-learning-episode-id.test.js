@@ -135,3 +135,34 @@ describe('add_learning scope linkage', () => {
     expect(out).not.toHaveProperty('links_failed');
   });
 });
+
+describe('add_learning things and facts', () => {
+  it('passes the things and facts the agent named on to the API', async () => {
+    const client = clientReturning({ episode_id: 'n1', pending: false, extracted: { things: 2, facts: 1 } });
+    const things = [{ name: 'Graphiti', kind: 'tool' }, { name: 'OpenAI key', kind: 'service' }];
+    const facts = [{ subject: 'Graphiti', relation: 'needs', object: 'OpenAI key' }];
+
+    const out = parseResponse(await handler({ content: 'Graphiti needs a key', things, facts }, client));
+
+    expect(client.graphiti.addEpisode).toHaveBeenCalledWith(expect.objectContaining({ things, facts }));
+    expect(out.extracted).toEqual({ things: 2, facts: 1 });
+  });
+
+  it('tells the agent which entries were dropped, so it can fix them', async () => {
+    const client = clientReturning({
+      episode_id: 'n1',
+      extracted: { things: 1, facts: 0 },
+      extraction_dropped: ['a fact needs subject, relation and object'],
+    });
+    const out = parseResponse(await handler({ content: 'x', facts: [{ subject: 'A' }] }, client));
+    expect(out.extraction_dropped).toEqual(['a fact needs subject, relation and object']);
+  });
+
+  it('sends no things or facts keys when the agent gave none', async () => {
+    const client = clientReturning({ episode_id: 'n1' });
+    await handler({ content: 'x' }, client);
+    const sent = client.graphiti.addEpisode.mock.calls[0][0];
+    expect(sent).not.toHaveProperty('things');
+    expect(sent).not.toHaveProperty('facts');
+  });
+});
