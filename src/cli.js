@@ -50,8 +50,7 @@ Commands:
   blocked  Mark the current task as blocked and release the claim. Optional
            --message is logged as a challenge entry.
   done     Mark the current task as completed and release the claim. Optional
-           --message is logged as progress AND written to the temporal
-           knowledge graph as a learning episode.
+           --message is logged as progress AND saved as a learning.
 
 Environment Variables:
   API_URL          - Agent Planner API URL (default: http://localhost:3000)
@@ -132,7 +131,7 @@ async function main() {
       if (result.logged) console.log('Added log entry.');
       if (result.claimed) console.log('Claimed task.');
       if (result.released) console.log('Released task claim.');
-      if (result.learned) console.log('Recorded learning to temporal knowledge graph.');
+      if (result.learned) console.log('Saved the learning.');
       return;
     }
 

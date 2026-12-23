@@ -36,9 +36,9 @@ describe('recall_knowledge — superseded fact flagging (v1 facade path)', () =>
 });
 
 describe('recall_knowledge — superseded fact flagging (legacy fan-out path)', () => {
-  it('annotates facts from the graphiti fan-out too', async () => {
+  it('annotates facts from the legacy fan-out too', async () => {
     const client = {
-      graphiti: {
+      knowledge: {
         graphSearch: jest.fn().mockResolvedValue({ facts: [CURRENT, EXPIRED] }),
         searchEntities: jest.fn().mockResolvedValue({ entities: [] }),
         getEpisodes: jest.fn().mockResolvedValue({ episodes: [] }),

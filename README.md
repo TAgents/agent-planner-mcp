@@ -103,7 +103,7 @@ npx agent-planner-mcp done    --message "Implemented and verified"
 
 ### What `start`, `blocked`, `done` actually do
 
-| Command | Status | Claim | Log entry | Learning written to Graphiti |
+| Command | Status | Claim | Log entry | Learning saved |
 |---|---|---|---|---|
 | `start` | `in_progress` | claim (30m TTL) | — | — |
 | `blocked --message ...` | `blocked` | release | `challenge` | — |
@@ -116,7 +116,7 @@ All hooks are best-effort: claim/release/learning failures do not block the stat
 Beyond title, description, agent_instructions, and acceptance criteria, the generated `current-task.md` includes BDI signals from the API responses already being fetched:
 
 - **Plan health** — `quality_score`, rationale, `coherence_checked_at` (or "never")
-- **Coherence warning** — flagged when `node.coherence_status` is `contradiction_detected` or `stale_beliefs`, with concrete next-step pointers (`check_contradictions`, `recall_knowledge`)
+- **Coherence warning** — flagged when `node.coherence_status` is `contradiction_detected` or `stale_beliefs`, with concrete next-step pointers (`recall_knowledge`)
 - **Detected contradictions** — listed when present in the node context
 - **Task mode** — shown when not `free` (RPI awareness for `research`/`plan`/`implement`)
 - **Linked goals**, **relevant knowledge** (top 5), **plan progress snapshot**
@@ -245,7 +245,7 @@ Add the same JSON config to your Cline MCP settings in VS Code.
 - **Draft-status seam** — autonomous agent creation lands as drafts surfacing in the dashboard pending queue; human-directed creation defaults to active
 - **Dependency graph** — cycle detection, impact analysis, critical path
 - **Progressive context** — 4-layer context assembly with token budgeting
-- **Knowledge graph** — temporal knowledge via Graphiti (entities, facts, contradictions)
+- **Shared knowledge** — notes agents save, the things they mention and the facts between them
 - **RPI chains** — Research → Plan → Implement task decomposition (one-call shortcut)
 - **Task claims** — TTL-based locking for multi-agent coordination
 - **Organizations** — multi-tenant isolation with member management
@@ -257,7 +257,7 @@ Add the same JSON config to your Cline MCP settings in VS Code.
 - `list_plans` — list plans with optional status/visibility/text filters; returns ids, status, last update, and link counts so you can pick a plan without round-tripping `briefing`
 - `task_context` — single task at progressive depth 1-4
 - `goal_state` — single goal deep-dive (details + quality + progress + bottlenecks + gaps)
-- `recall_knowledge` — knowledge graph query (facts, entities, episodes, contradictions)
+- `recall_knowledge` — search what is already known (facts, entities, episodes, recorded contradictions)
 - `search` — text search across plans/nodes
 - `plan_analysis` — impact, critical path, bottlenecks, coherence
 

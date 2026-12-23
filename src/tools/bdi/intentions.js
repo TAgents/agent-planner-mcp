@@ -431,10 +431,10 @@ async function updateTaskHandler(args, apiClient) {
     }
   }
 
-  // 4. Optional learning write to knowledge graph.
+  // 4. Optional learning write.
   if (add_learning) {
     try {
-      await apiClient.graphiti.addEpisode({
+      await apiClient.knowledge.addEpisode({
         name: `Task: ${task_id}`,
         content: add_learning,
         source: 'task_update',
@@ -692,7 +692,7 @@ async function releaseTaskHandler(args, apiClient) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// add_learning — knowledge graph write.
+// add_learning — knowledge write.
 // ─────────────────────────────────────────────────────────────────────────
 
 const addLearningDefinition = {
@@ -703,10 +703,8 @@ const addLearningDefinition = {
     "Link to other notes by writing their title as [[Title]] (e.g. \"because of [[SMTP settings missing]]\"); " +
     "these links show on the Knowledge map. Scope it to the task (node_id), plan or goal it came from. " +
     "Also list what the note is about: `things` (the people, tools, services, concepts it names) and " +
-    "`facts` between them as {subject, relation, object}, e.g. {subject:'Graphiti', relation:'needs', object:'OpenAI key'}. " +
-    "Reuse the exact names of things already in the knowledge so they merge. " +
-    "With an AI key configured, Graphiti also extracts entities/relationships and " +
-    "surfaces coherence_warnings if the new content contradicts existing facts.",
+    "`facts` between them as {subject, relation, object}, e.g. {subject:'Invites', relation:'need', object:'SMTP'}. " +
+    "Reuse the exact names of things already in the knowledge so they merge.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -754,7 +752,7 @@ const addLearningDefinition = {
 async function addLearningHandler(args, apiClient) {
   const { content, scope = {}, entry_type = 'fact', source_description, things, facts } = args;
   try {
-    const result = await apiClient.graphiti.addEpisode({
+    const result = await apiClient.knowledge.addEpisode({
       content,
       name: content.slice(0, 80),
       source: 'text',
@@ -774,16 +772,12 @@ async function addLearningHandler(args, apiClient) {
       },
     });
     // The API returns the identifier as top-level `episode_id` and never null:
-    // when Graphiti's async add_memory yields no uuid it mints a `pending:`
-    // correlation id instead. Reading only result.episode.uuid — which is the
-    // raw bridge payload, and empty on the async path — is what made every
-    // add_learning call report episode_id: null while the write had in fact
-    // landed. Keep the older shapes as fallbacks for self-hosted backends.
+    // reading only result.episode.uuid once made every call report null.
+    // The fallbacks and `pending` are for older backends, which queued writes.
     const episodeId = result.episode_id || result.episode?.uuid || result.uuid || null;
     const pending = result.pending === true || String(episodeId || '').startsWith('pending:');
-    // A scoped write IS its link row — Graphiti stores no plan/goal metadata,
-    // so scope only ever exists in Postgres. Surface what actually landed
-    // instead of letting a silently-failed link read as a successful write.
+    // A scoped write IS its link row. Surface what actually landed instead of
+    // letting a silently-failed link read as a successful write.
     const linksCreated = Array.isArray(result.links_created) ? result.links_created : [];
     const linksFailed = Array.isArray(result.links_failed) ? result.links_failed : [];
     const scopeRequested = Boolean(scope.plan_id || scope.node_id);
@@ -791,7 +785,7 @@ async function addLearningHandler(args, apiClient) {
     return formatResponse({
       as_of: asOf(),
       episode_id: episodeId,
-      // True means the id is a local correlation id, not the Graphiti uuid:
+      // True means the id is a local correlation id, not the note's id:
       // the episode is queued for ingestion. Say so rather than implying the
       // write is fully settled.
       pending,
@@ -800,7 +794,7 @@ async function addLearningHandler(args, apiClient) {
       // an unscoped write doesn't look like it lost something.
       ...(scopeRequested ? { links_created: linksCreated, links_failed: linksFailed } : {}),
       coherence_warnings: result.coherence_warnings || [],
-      // Built-in notes store only: how many things and facts were stored, and
+      // How many things and facts were stored, and
       // which entries were dropped and why, so the agent can fix them.
       ...(result.extracted ? { extracted: result.extracted } : {}),
       ...(Array.isArray(result.extraction_dropped) && result.extraction_dropped.length > 0

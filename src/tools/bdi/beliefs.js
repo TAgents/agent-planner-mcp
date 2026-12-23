@@ -7,8 +7,8 @@
 
 const { asOf, formatResponse, errorResponse, safeArray, isV1Unavailable, planUrl } = require('./_shared');
 
-// A Graphiti fact is superseded once it has an `expired_at`, or an `invalid_at`
-// that is in the past — the temporal graph has replaced it with a newer truth.
+// Older backends (Graphiti) mark a replaced fact with `expired_at`, or an
+// `invalid_at` in the past. Current backends send neither, so all are current.
 // recall_knowledge used to return these inline with current facts, undistinguished,
 // so an agent could act on stale knowledge. Tag each fact `status` and sort
 // current-first so the valid facts read first.
@@ -76,7 +76,7 @@ async function briefingHandler(args, apiClient) {
     apiClient.axiosInstance.get('/dashboard/pending', { params: { limit: 10 } }),
     apiClient.users.getMyTasks(),
     apiClient.coherence.getPending(),
-    apiClient.graphiti.getEpisodes({ max_episodes: 20 }),
+    apiClient.knowledge.getEpisodes({ max_episodes: 20 }),
   ]);
 
   const failures = [];
@@ -91,7 +91,7 @@ async function briefingHandler(args, apiClient) {
   const pending = pendingResp.data || pendingResp || { decisions: [], agent_requests: [] };
   const myTasks = unwrap(myTasksRes, 'users.getMyTasks', { tasks: [] });
   const coherencePending = unwrap(coherenceRes, 'coherence.pending', { plans: [], goals: [] });
-  const episodes = unwrap(episodesRes, 'graphiti.episodes', { episodes: { episodes: [] } });
+  const episodes = unwrap(episodesRes, 'knowledge.episodes', { episodes: { episodes: [] } });
 
   let goals = safeArray(dashboard.goals);
   if (args.goal_id) goals = goals.filter((g) => g.id === args.goal_id);
@@ -356,10 +356,11 @@ async function goalStateHandler(args, apiClient) {
 const recallKnowledgeDefinition = {
   name: 'recall_knowledge',
   description:
-    "Universal knowledge graph query. Returns facts, entities, recent episodes, " +
-    "and contradictions in one shape. Use result_kind to control payload size. " +
-    "Each fact carries status: 'current' or 'superseded' (the graph has since " +
-    "replaced it) — facts are sorted current-first; prefer current facts. " +
+    "Search what is already known. Returns `facts` (notes matching the query, best first), " +
+    "`entities` (the things the query is about) and `episodes` (the newest notes). " +
+    "It matches words, not meaning: use the words the note would use, and try another word if nothing comes back. " +
+    "A scope limits everything to that plan, goal or task. An empty answer says why in `empty_reason`. " +
+    "Use result_kind to control payload size. " +
     "Replaces recall_knowledge legacy + find_entities + get_recent_episodes + check_contradictions.",
   inputSchema: {
     type: 'object',
@@ -369,11 +370,11 @@ const recallKnowledgeDefinition = {
         type: 'object',
         properties: { plan_id: { type: 'string' }, goal_id: { type: 'string' }, node_id: { type: 'string' } },
       },
-      since: { type: 'string', description: 'ISO 8601 — only return episodes after this' },
-      entry_type: { type: 'string', enum: ['learning', 'decision', 'progress', 'challenge', 'all'], default: 'all' },
+      since: { type: 'string', description: 'ISO 8601 — only return notes after this' },
+      entry_type: { type: 'string', enum: ['fact', 'decision', 'pattern', 'constraint', 'technique', 'learning', 'all'], default: 'all' },
       result_kind: { type: 'string', enum: ['facts', 'entities', 'episodes', 'all'], default: 'all' },
       max_results: { type: 'integer', default: 10 },
-      include_contradictions: { type: 'boolean', default: false },
+      include_contradictions: { type: 'boolean', default: false, description: 'Also return notes recorded as contradicting a task in the scope. Needs a scope.' },
     },
   },
 };
@@ -410,16 +411,16 @@ async function recallKnowledgeHandler(args, apiClient) {
 
   const calls = [];
   if (wantFacts && query) {
-    calls.push({ key: 'facts', p: apiClient.graphiti.graphSearch({ query, max_results, ...scope }) });
+    calls.push({ key: 'facts', p: apiClient.knowledge.graphSearch({ query, max_results, ...scope }) });
   }
   if (wantEntities && query) {
-    calls.push({ key: 'entities', p: apiClient.graphiti.searchEntities({ query, max_results }) });
+    calls.push({ key: 'entities', p: apiClient.knowledge.searchEntities({ query, max_results }) });
   }
   if (wantEpisodes) {
-    calls.push({ key: 'episodes', p: apiClient.graphiti.getEpisodes({ max_episodes: Math.min(max_results * 2, 50) }) });
+    calls.push({ key: 'episodes', p: apiClient.knowledge.getEpisodes({ max_episodes: Math.min(max_results * 2, 50) }) });
   }
   if (include_contradictions && query) {
-    calls.push({ key: 'contradictions', p: apiClient.graphiti.detectContradictions({ topic: query, ...scope }) });
+    calls.push({ key: 'contradictions', p: apiClient.knowledge.detectContradictions({ query, ...scope }) });
   }
 
   const settled = await Promise.allSettled(calls.map((c) => c.p));
@@ -428,7 +429,7 @@ async function recallKnowledgeHandler(args, apiClient) {
   settled.forEach((s, i) => {
     const key = calls[i].key;
     if (s.status !== 'fulfilled') {
-      out.meta.failures.push({ source: `graphiti.${key}`, message: s.reason?.message });
+      out.meta.failures.push({ source: `knowledge.${key}`, message: s.reason?.message });
       return;
     }
     const v = s.value;
